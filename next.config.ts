@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'www.neu.edu.ph',
+        hostname: 'neu.edu.ph',
         port: '',
         pathname: '/**',
       },
