@@ -28,28 +28,43 @@ export default function Home() {
 
   if (loading || (user && user.email && !user.email.endsWith('@neu.edu.ph'))) {
     return (
-      <div className="flex h-[60vh] items-center justify-center">
+      <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
   }
 
+  // The main container for the authenticated view
+  const AuthViewContainer = ({ children }: { children: React.ReactNode }) => (
+    <div className="container mx-auto p-4 sm:p-6 md:p-8">
+        <div className="flex flex-col items-center justify-center">
+            {children}
+        </div>
+    </div>
+  );
+
   return (
-    <div className="w-full max-w-md">
+    <>
       {!user ? (
         <Login />
-      ) : submitted ? (
-        <Card className="w-full animate-fade-in text-center">
-          <CardHeader>
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-              <CheckCircle className="h-8 w-8 text-green-600" />
-            </div>
-            <CardTitle className="text-2xl font-bold">Welcome to NEU Library!</CardTitle>
-          </CardHeader>
-        </Card>
       ) : (
-        <CheckInForm onSuccess={() => setSubmitted(true)} />
+        <AuthViewContainer>
+          <div className="w-full max-w-md">
+            {submitted ? (
+              <Card className="w-full animate-fade-in text-center">
+                <CardHeader>
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+                    <CheckCircle className="h-8 w-8 text-green-600" />
+                  </div>
+                  <CardTitle className="text-2xl font-bold">Welcome to NEU Library!</CardTitle>
+                </CardHeader>
+              </Card>
+            ) : (
+              <CheckInForm onSuccess={() => setSubmitted(true)} />
+            )}
+          </div>
+        </AuthViewContainer>
       )}
-    </div>
+    </>
   );
 }

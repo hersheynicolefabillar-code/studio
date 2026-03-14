@@ -24,7 +24,7 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <FirebaseClientProvider>
           <Header />
-          <main className="flex flex-col items-center justify-center p-4 sm:p-6 md:p-8">
+          <main>
             {children}
           </main>
           <Toaster />
