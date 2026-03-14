@@ -88,7 +88,10 @@ service cloud.firestore {
     match /visits/{visitId} {
       allow get: if isAdmin();
       allow list: if isAdmin();
-      allow create: if isCreatingOwnVisit() || isAdmin();
+      allow create: if (isCreatingOwnVisit() || isAdmin()) &&
+                       request.resource.data.email is string &&
+                       request.resource.data.purposeOfVisit in ["Study", "Research", "Borrow Books"] &&
+                       request.resource.data.college in ["College of Nursing", "College of Computer Science", "College of Business"];
       allow update: if isAdmin() && resource != null && request.resource.data.userId == resource.data.userId;
       allow delete: if isAdmin() && resource != null;
     }
@@ -102,8 +105,17 @@ service cloud.firestore {
      *   /users/{userId}
      */
     match /users/{userId} {
-      allow read, update: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) &&
+                       request.resource.data.uid == userId &&
+                       request.resource.data.email is string &&
+                       request.resource.data.fullName is string &&
+                       request.resource.data.role in ['student', 'faculty'] &&
+                       request.resource.data.college is string;
+      allow update: if (isOwner(userId) || isAdmin()) &&
+                       request.resource.data.uid == resource.data.uid &&
+                       request.resource.data.email == resource.data.email &&
+                       request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
       allow list: if isAdmin();
     }
