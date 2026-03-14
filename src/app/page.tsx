@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useAuth, useUser } from '@/firebase';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+// Change to signInWithRedirect to avoid popup blocker issues
+import { GoogleAuthProvider, signInWithRedirect } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import CheckInForm from '@/components/check-in-form';
@@ -20,51 +21,23 @@ export default function Home() {
     setIsSigningIn(true);
     const provider = new GoogleAuthProvider();
     try {
-      // The onAuthStateChanged listener will handle the successful login and update the UI.
-      await signInWithPopup(auth, provider);
+      // The user will be redirected to Google's sign-in page.
+      // After signing in, they will be redirected back here, and the
+      // onAuthStateChanged listener in the FirebaseProvider will handle the user state.
+      await signInWithRedirect(auth, provider);
     } catch (error) {
-      let title = 'Authentication Failed';
-      let description = 'An unknown error occurred.';
-      let shouldShowToast = true;
-
-      if (error && typeof error === 'object' && 'code' in error) {
-        const firebaseError = error as { code: string; message: string };
-
-        switch (firebaseError.code) {
-          case 'auth/popup-blocked':
-            title = 'Popup Blocked';
-            description = 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.';
-            break;
-          case 'auth/popup-closed-by-user':
-            // Don't show an error toast if the user intentionally closes the popup.
-            shouldShowToast = false;
-            break;
-          case 'auth/operation-not-allowed':
-            title = 'Google Sign-In Not Enabled';
-            description =
-              "This sign-in method isn't enabled for this app. The project administrator needs to enable it in the Firebase console.";
-            break;
-          default:
-            description = firebaseError.message;
-            break;
-        }
-      } else if (error instanceof Error) {
-        description = error.message;
-      }
-
-      if (shouldShowToast) {
-        toast({
-          variant: 'destructive',
-          title: title,
-          description: description,
-        });
-      }
-    } finally {
+      // This will catch immediate configuration errors, not user cancellation.
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: errorMessage,
+      });
       setIsSigningIn(false);
     }
   };
 
-  if (loading) {
+  if (loading && !user) {
     return (
       <div className="flex h-[60vh] items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -85,6 +58,7 @@ export default function Home() {
           </CardHeader>
           <CardContent className="text-center">
             <p className="mb-6 text-muted-foreground">Please sign in with your Google Account to continue.</p>
+            {/* The button is disabled during initial load and when sign-in is in progress. */}
             <Button onClick={handleLogin} disabled={isSigningIn} className="w-full">
               {isSigningIn ? (
                 <>
@@ -100,7 +74,7 @@ export default function Home() {
       ) : submitted ? (
         <Card className="w-full animate-fade-in text-center">
           <CardHeader>
-             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
               <CheckCircle className="h-8 w-8 text-green-600" />
             </div>
             <CardTitle className="text-2xl font-bold">Welcome to NEU Library!</CardTitle>
