@@ -25,25 +25,40 @@ export default function Home() {
     } catch (error) {
       let title = 'Authentication Failed';
       let description = 'An unknown error occurred.';
+      let shouldShowToast = true;
 
       if (error && typeof error === 'object' && 'code' in error) {
         const firebaseError = error as { code: string; message: string };
-        if (firebaseError.code === 'auth/operation-not-allowed') {
-          title = 'Google Sign-In Not Enabled';
-          description =
-            "This sign-in method isn't enabled for this app. The project administrator needs to enable it in the Firebase console.";
-        } else {
-          description = firebaseError.message;
+
+        switch (firebaseError.code) {
+          case 'auth/popup-blocked':
+            title = 'Popup Blocked';
+            description = 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.';
+            break;
+          case 'auth/popup-closed-by-user':
+            // Don't show an error toast if the user intentionally closes the popup.
+            shouldShowToast = false;
+            break;
+          case 'auth/operation-not-allowed':
+            title = 'Google Sign-In Not Enabled';
+            description =
+              "This sign-in method isn't enabled for this app. The project administrator needs to enable it in the Firebase console.";
+            break;
+          default:
+            description = firebaseError.message;
+            break;
         }
       } else if (error instanceof Error) {
         description = error.message;
       }
 
-      toast({
-        variant: 'destructive',
-        title: title,
-        description: description,
-      });
+      if (shouldShowToast) {
+        toast({
+          variant: 'destructive',
+          title: title,
+          description: description,
+        });
+      }
     } finally {
       setIsSigningIn(false);
     }
