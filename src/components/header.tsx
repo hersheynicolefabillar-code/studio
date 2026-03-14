@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useAuth } from '@/context/auth-context';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -15,7 +16,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User as UserIcon, LogOut, LayoutDashboard, Library } from 'lucide-react';
 
 export default function Header() {
-  const { user, logout } = useAuth();
+  const { user } = useUser();
+  const auth = useAuth();
+
+  const logout = () => {
+    signOut(auth);
+  };
 
   const getInitials = (email: string | null | undefined) => {
     if (!email) return 'U';

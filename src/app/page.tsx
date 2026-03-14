@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuth } from '@/context/auth-context';
+import { useAuth, useUser } from '@/firebase';
+import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import CheckInForm from '@/components/check-in-form';
@@ -9,15 +10,25 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Library, CheckCircle } from 'lucide-react';
 
 export default function Home() {
-  const { user, loading, signInWithGoogle } = useAuth();
+  const { user, isUserLoading: loading } = useUser();
+  const auth = useAuth();
   const { toast } = useToast();
   const [submitted, setSubmitted] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
 
   const handleLogin = async () => {
     setIsSigningIn(true);
+    const provider = new GoogleAuthProvider();
     try {
-      await signInWithGoogle();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      if (user.email && user.email.endsWith('@neu.edu.ph')) {
+        // User is valid, auth state will update via listener
+      } else {
+        await signOut(auth);
+        throw new Error('Access denied. Only @neu.edu.ph emails are allowed.');
+      }
     } catch (error) {
       toast({
         variant: 'destructive',

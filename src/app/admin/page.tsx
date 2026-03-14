@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/context/auth-context';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, orderBy, Timestamp } from 'firebase/firestore';
+import { useMemo } from 'react';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -27,30 +26,17 @@ interface Visit {
 }
 
 export default function AdminPage() {
-  const { user, loading: authLoading } = useAuth();
-  const [visits, setVisits] = useState<Visit[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, isUserLoading: authLoading } = useUser();
+  const firestore = useFirestore();
 
-  useEffect(() => {
-    if (!user) {
-      if (!authLoading) {
-        setLoading(false);
-      }
-      return;
-    }
+  const visitsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'visits'), orderBy('timestamp', 'desc'));
+  }, [user, firestore]);
 
-    const q = query(collection(db, 'visits'), orderBy('timestamp', 'desc'));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const visitsData: Visit[] = [];
-      querySnapshot.forEach((doc) => {
-        visitsData.push({ id: doc.id, ...doc.data() } as Visit);
-      });
-      setVisits(visitsData);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user, authLoading]);
+  const { data: visits, isLoading: visitsLoading, error } = useCollection<Visit>(visitsQuery);
+  
+  const loading = authLoading || visitsLoading;
 
   if (authLoading) {
     return (
@@ -59,6 +45,18 @@ export default function AdminPage() {
         <Skeleton className="h-64 w-full" />
       </div>
     );
+  }
+
+  if (error) {
+     return (
+      <Card className="w-full max-w-4xl">
+        <CardHeader><CardTitle>Error</CardTitle></CardHeader>
+        <CardContent>
+          <p>Could not load visit data. You may not have permission to view this page.</p>
+          <p className="text-sm text-muted-foreground mt-2">{error.message}</p>
+        </CardContent>
+      </Card>
+     )
   }
 
   if (!user) {
@@ -87,7 +85,7 @@ export default function AdminPage() {
             {loading ? (
               <Skeleton className="h-8 w-1/2" />
             ) : (
-              <div className="text-2xl font-bold">{visits.length}</div>
+              <div className="text-2xl font-bold">{visits?.length ?? 0}</div>
             )}
           </CardContent>
         </Card>
@@ -121,7 +119,7 @@ export default function AdminPage() {
                       <TableCell><Skeleton className="h-5 w-32 ml-auto" /></TableCell>
                     </TableRow>
                   ))
-                ) : visits.length > 0 ? (
+                ) : visits && visits.length > 0 ? (
                   visits.map((visit) => (
                     <TableRow key={visit.id}>
                       <TableCell className="font-medium">{visit.email}</TableCell>

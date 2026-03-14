@@ -20,9 +20,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '@/context/auth-context';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { COLLEGE_OPTIONS, PURPOSE_OPTIONS } from '@/lib/data';
 import { useState } from 'react';
@@ -38,7 +37,8 @@ interface CheckInFormProps {
 }
 
 export default function CheckInForm({ onSuccess }: CheckInFormProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -51,7 +51,7 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user) {
+    if (!user || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -61,28 +61,28 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
     }
 
     setIsSubmitting(true);
-    try {
-      await addDoc(collection(db, 'visits'), {
-        userId: user.uid,
-        email: user.email,
-        purposeOfVisit: values.purposeOfVisit,
-        college: values.college,
-        timestamp: serverTimestamp(),
-      });
-      toast({
-        title: 'Success!',
-        description: 'Your visit has been recorded.',
-      });
-      onSuccess();
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Submission Failed',
-        description: 'Could not record your visit. Please try again.',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    
+    addDocumentNonBlocking(collection(firestore, 'visits'), {
+      userId: user.uid,
+      email: user.email,
+      purposeOfVisit: values.purposeOfVisit,
+      college: values.college,
+      timestamp: serverTimestamp(),
+    }).then(() => {
+        toast({
+            title: 'Success!',
+            description: 'Your visit has been recorded.',
+        });
+        onSuccess();
+    }).catch((error) => {
+        toast({
+            variant: 'destructive',
+            title: 'Submission Failed',
+            description: 'Could not record your visit. Please try again.',
+        });
+    }).finally(() => {
+        setIsSubmitting(false);
+    });
   }
 
   return (
