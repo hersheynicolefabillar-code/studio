@@ -103,6 +103,7 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
       college: values.college,
       course: values.course,
       timestamp: serverTimestamp(),
+      status: 'Inside',
     };
 
     try {

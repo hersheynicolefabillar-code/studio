@@ -40,10 +40,16 @@ service cloud.firestore {
                     && request.resource.data.purposeOfVisit is string
                     && request.resource.data.college is string
                     && request.resource.data.course is string
-                    && request.resource.data.timestamp == request.time;
+                    && request.resource.data.timestamp == request.time
+                    && request.resource.data.status == "Inside";
 
-      // Visit logs are immutable from the client.
-      allow update, delete: if false;
+      // Only admins can update the status of a visit log.
+      allow update: if isAdmin() 
+                    && request.resource.data.keys().hasOnly(['status'])
+                    && request.resource.data.status in ['Inside', 'Outside'];
+
+      // Visit logs cannot be deleted from the client.
+      allow delete: if false;
     }
 
     match /roles_admin/{adminUid} {

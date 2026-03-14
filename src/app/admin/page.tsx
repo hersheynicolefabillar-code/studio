@@ -3,7 +3,7 @@
 import { useMemo, useState, HTMLAttributes } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -197,10 +197,18 @@ export default function AdminPage() {
                               <div className="font-medium">{visit.fullName || 'N/A'}</div>
                               <div className="text-sm text-muted-foreground">{visit.email}</div>
                             </TableCell>
-                            <TableCell>{visit.college}</TableCell>
+                            <TableCell>{visit.course}</TableCell>
                             <TableCell>{visit.purposeOfVisit}</TableCell>
                             <TableCell>
-                              <Badge variant="outline" className="border-green-300 bg-green-50 text-green-700">Inside</Badge>
+                              <Badge
+                                variant={visit.status === 'Inside' ? 'outline' : 'secondary'}
+                                className={cn({
+                                  'border-green-300 bg-green-50 text-green-700': visit.status === 'Inside',
+                                  'border-gray-300 bg-gray-50 text-gray-700': visit.status === 'Outside',
+                                })}
+                              >
+                                {visit.status || 'N/A'}
+                              </Badge>
                             </TableCell>
                           </TableRow>
                         ))
