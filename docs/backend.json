@@ -41,6 +41,47 @@
         "college",
         "timestamp"
       ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the library visitor system.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique identifier for the User, matching Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "fullName": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "student",
+            "faculty"
+          ]
+        },
+        "college": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "fullName",
+        "role",
+        "college",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -78,6 +119,22 @@
             {
               "name": "adminUid",
               "description": "The unique identifier (UID) of a user who has administrative privileges."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection storing user profile information. Each document ID is the user's UID. This collection holds data not stored in Firebase Authentication, such as full name, role, and college.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier (UID) of a user."
             }
           ]
         }

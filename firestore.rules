@@ -10,10 +10,11 @@
  * all visit data, supporting administrative dashboards and system management.
  *
  * Data Structure:
- * The data is organized into two distinct, top-level collections to enforce
+ * The data is organized into three distinct, top-level collections to enforce
  * clear security boundaries:
  * 1. /visits/{visitId}: A central collection containing all visit logs.
- * 2. /roles_admin/{adminUid}: A dedicated collection for Database Access Control
+ * 2. /users/{userId}: Contains user profile information.
+ * 3. /roles_admin/{adminUid}: A dedicated collection for Database Access Control
  *    (DBAC), where the existence of a document signifies an admin user.
  *
  * Key Security Decisions:
@@ -22,7 +23,6 @@
  *   performant way to check for administrative privileges.
  * - Admin Role Security: The `/roles_admin` collection is completely locked down
  *   from all client-side read and write operations to prevent any user from
-
  *   discovering or modifying the list of administrators.
  * - User Permissions: Regular users cannot read, update, or delete any visit
  *   data, including their own. This design supports the "Queries Are Not Filters"
@@ -63,6 +63,13 @@ service cloud.firestore {
     }
 
     /**
+     * Checks if the authenticated user is the owner of a given document.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    /**
      * Validates that an authenticated user is creating their own visit record.
      * Enforces that the `userId` field in the new document matches the creator's UID.
      */
@@ -77,15 +84,6 @@ service cloud.firestore {
      *   to support administrative dashboards and data management.
      * @path
      *   /visits/{visitId}
-     * @allow
-     *   (create) An authenticated user creating a visit log for themselves.
-     *   `request.auth.uid == 'user_abc'` and `request.resource.data.userId == 'user_abc'`.
-     * @deny
-     *   (get) A regular user attempting to read any visit log.
-     *   `request.auth.uid == 'user_abc'`.
-     * @principle
-     *   Enforces a strict separation of concerns between user-generated content
-     *   and administrative oversight, following the principle of least privilege.
      */
     match /visits/{visitId} {
       allow get: if isAdmin();
@@ -93,6 +91,21 @@ service cloud.firestore {
       allow create: if isCreatingOwnVisit() || isAdmin();
       allow update: if isAdmin() && resource != null && request.resource.data.userId == resource.data.userId;
       allow delete: if isAdmin() && resource != null;
+    }
+    
+    /**
+     * @description
+     *   Manages access to user profile data. A user can create, read, and
+     *   update their own profile. Admins are granted full read and write
+     *   permissions for management purposes.
+     * @path
+     *   /users/{userId}
+     */
+    match /users/{userId} {
+      allow read, update: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId);
+      allow delete: if isAdmin();
+      allow list: if isAdmin();
     }
 
     /**
@@ -103,14 +116,6 @@ service cloud.firestore {
      *   of administrative roles.
      * @path
      *   /roles_admin/{adminUid}
-     * @allow
-     *   (any) No client operation is permitted.
-     * @deny
-     *   (any) Any attempt to read or write to this collection from the client.
-     * @principle
-     *   Protects critical authorization data by making it inaccessible from the
-     *   client-side, requiring administrative changes to be made through a
-     *   trusted environment like the Firebase Console or a secure backend server.
      */
     match /roles_admin/{adminUid} {
       allow get: if false;
