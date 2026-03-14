@@ -1,32 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useAuth, useUser } from '@/firebase';
-import { signOut } from 'firebase/auth';
+import { useState } from 'react';
+import { useUser } from '@/firebase';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import CheckInForm from '@/components/check-in-form';
-import { useToast } from '@/hooks/use-toast';
 import { Loader2, CheckCircle } from 'lucide-react';
 import Login from '@/components/login';
 
 export default function Home() {
   const { user, isUserLoading: loading } = useUser();
-  const auth = useAuth();
-  const { toast } = useToast();
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
-    if (user && user.email && !user.email.endsWith('@neu.edu.ph')) {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Error',
-        description: 'Only NEU institutional emails are allowed.',
-      });
-      signOut(auth);
-    }
-  }, [user, auth, toast]);
-
-  if (loading || (user && user.email && !user.email.endsWith('@neu.edu.ph'))) {
+  if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
