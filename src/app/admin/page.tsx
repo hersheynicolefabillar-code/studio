@@ -20,9 +20,11 @@ import { Input } from '@/components/ui/input';
 
 interface Visit {
   id: string;
+  fullName: string;
   email: string;
   purposeOfVisit: string;
   college: string;
+  course: string;
   timestamp: Timestamp;
 }
 
@@ -43,7 +45,8 @@ export default function AdminPage() {
   const filteredVisits = useMemo(() => {
     if (!visits) return [];
     return visits.filter(visit =>
-      visit.email.toLowerCase().includes(searchTerm.toLowerCase())
+      visit.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (visit.fullName && visit.fullName.toLowerCase().includes(searchTerm.toLowerCase()))
     );
   }, [visits, searchTerm]);
 
@@ -109,7 +112,7 @@ export default function AdminPage() {
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="search"
-                      placeholder="Search by email..."
+                      placeholder="Search by name or email..."
                       className="w-full rounded-lg bg-card pl-8"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
@@ -122,9 +125,11 @@ export default function AdminPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead>Full Name</TableHead>
                         <TableHead>Email</TableHead>
                         <TableHead>Purpose of Visit</TableHead>
                         <TableHead>College</TableHead>
+                        <TableHead>Course</TableHead>
                         <TableHead className="text-right">Date</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -132,8 +137,10 @@ export default function AdminPage() {
                       {loading ? (
                         Array.from({ length: 5 }).map((_, i) => (
                           <TableRow key={i}>
+                            <TableCell><Skeleton className="h-5 w-32" /></TableCell>
                             <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                             <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-40" /></TableCell>
                             <TableCell><Skeleton className="h-5 w-40" /></TableCell>
                             <TableCell><Skeleton className="h-5 w-32 ml-auto" /></TableCell>
                           </TableRow>
@@ -141,11 +148,13 @@ export default function AdminPage() {
                       ) : filteredVisits && filteredVisits.length > 0 ? (
                         filteredVisits.map((visit) => (
                           <TableRow key={visit.id}>
-                            <TableCell className="font-medium">{visit.email}</TableCell>
+                            <TableCell className="font-medium">{visit.fullName || 'N/A'}</TableCell>
+                            <TableCell>{visit.email}</TableCell>
                             <TableCell>
                               <Badge variant="secondary">{visit.purposeOfVisit}</Badge>
                             </TableCell>
                             <TableCell>{visit.college}</TableCell>
+                            <TableCell>{visit.course || 'N/A'}</TableCell>
                             <TableCell className="text-right text-muted-foreground">
                               {visit.timestamp ? format(visit.timestamp.toDate(), 'PP') : 'N/A'}
                             </TableCell>
@@ -153,7 +162,7 @@ export default function AdminPage() {
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={4} className="h-24 text-center">
+                          <TableCell colSpan={6} className="h-24 text-center">
                             {searchTerm ? 'No visits found for your search.' : 'No visits recorded yet.'}
                           </TableCell>
                         </TableRow>
