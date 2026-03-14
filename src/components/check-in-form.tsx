@@ -20,12 +20,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { COLLEGE_OPTIONS, PURPOSE_OPTIONS } from '@/lib/data';
 import { useState } from 'react';
 import { Loader2, ClipboardList } from 'lucide-react';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const formSchema = z.object({
   purposeOfVisit: z.string().min(1, 'Purpose of visit is required.'),
@@ -61,34 +63,51 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
     }
 
     setIsSubmitting(true);
-    
-    addDocumentNonBlocking(collection(firestore, 'visits'), {
+
+    const visitData = {
       userId: user.uid,
       email: user.email,
       purposeOfVisit: values.purposeOfVisit,
       college: values.college,
       timestamp: serverTimestamp(),
-    }).then(() => {
-        toast({
-            title: 'Success!',
-            description: 'Your visit has been recorded.',
-        });
-        onSuccess();
-    }).catch((error) => {
-        toast({
-            variant: 'destructive',
-            title: 'Submission Failed',
-            description: 'Could not record your visit. Please try again.',
-        });
-    }).finally(() => {
-        setIsSubmitting(false);
-    });
+    };
+
+    try {
+      await addDoc(collection(firestore, 'visits'), visitData);
+
+      toast({
+        title: 'Success!',
+        description: 'Your visit has been recorded.',
+      });
+      onSuccess();
+    } catch (error) {
+      const errorDataForLogging = {
+        userId: user.uid,
+        email: user.email,
+        ...values,
+      };
+
+      const contextualError = new FirestorePermissionError({
+        path: 'visits',
+        operation: 'create',
+        requestResourceData: errorDataForLogging,
+      });
+      errorEmitter.emit('permission-error', contextualError);
+
+      toast({
+        variant: 'destructive',
+        title: 'Submission Failed',
+        description: 'Could not record your visit. Please try again.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <Card className="w-full max-w-md animate-fade-in">
       <CardHeader>
-         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
           <ClipboardList className="h-8 w-8 text-primary" />
         </div>
         <CardTitle className="text-center text-2xl font-bold">Library Check-in</CardTitle>
