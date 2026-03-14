@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, HTMLAttributes } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -14,9 +14,14 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { format } from 'date-fns';
-import { Users, List, Search } from 'lucide-react';
+import { format, type DateRange } from 'date-fns';
+import { AlertTriangle, Calendar as CalendarIcon, Download, FileText, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 interface Visit {
   id: string;
@@ -26,6 +31,52 @@ interface Visit {
   college: string;
   course: string;
   timestamp: Timestamp;
+  status?: 'Inside' | 'Outside';
+}
+
+function DatePickerWithRange({ className }: HTMLAttributes<HTMLDivElement>) {
+  const [date, setDate] = useState<DateRange | undefined>();
+
+  return (
+    <div className={cn("grid gap-2", className)}>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            id="date"
+            variant={"outline"}
+            className={cn(
+              "w-[260px] justify-start text-left font-normal",
+              !date && "text-muted-foreground"
+            )}
+            disabled
+          >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {date?.from ? (
+              date.to ? (
+                <>
+                  {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+                </>
+              ) : (
+                format(date.from, "LLL dd, y")
+              )
+            ) : (
+              <span>mm/dd/yyyy to mm/dd/yyyy</span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar
+            initialFocus
+            mode="range"
+            defaultMonth={date?.from}
+            selected={date}
+            onSelect={setDate}
+            numberOfMonths={2}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
 }
 
 export default function AdminPage() {
@@ -50,119 +101,112 @@ export default function AdminPage() {
     );
   }, [visits, searchTerm]);
 
-  if (authLoading) {
+  if (authLoading && !user) {
     return (
       <div className="container mx-auto p-4 sm:p-6 md:p-8">
-        <div className="w-full space-y-6">
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
+        <Card className="w-full max-w-4xl mx-auto">
+          <CardHeader>
+            <CardTitle>Access Denied</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p>Please log in to view the admin dashboard. If you are an admin and cannot access this page, please contact support.</p>
+          </CardContent>
+        </Card>
       </div>
     );
+  }
+  
+  if (error) {
+     return (
+        <div className="container mx-auto p-4 sm:p-6 md:p-8">
+            <Card className="w-full max-w-4xl mx-auto">
+                <CardHeader><CardTitle>Permission Error</CardTitle></CardHeader>
+                <CardContent>
+                <p>You do not have permission to view this page. Administrator access is required.</p>
+                <p className="text-sm text-muted-foreground mt-2">{error.message}</p>
+                </CardContent>
+            </Card>
+        </div>
+     )
   }
 
   return (
     <div className="container mx-auto p-4 sm:p-6 md:p-8">
-      <div className="w-full max-w-6xl mx-auto space-y-6">
-        <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
-
-        {error ? (
-          <Card className="w-full max-w-4xl">
-            <CardHeader><CardTitle>Error</CardTitle></CardHeader>
-            <CardContent>
-              <p>Could not load visit data. You may not have permission to view this page.</p>
-              <p className="text-sm text-muted-foreground mt-2">{error.message}</p>
-            </CardContent>
-          </Card>
-        ) : !user ? (
-          <Card className="w-full max-w-4xl">
-            <CardHeader>
-              <CardTitle>Access Denied</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>Please log in to view the admin dashboard.</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <>
-            <div className="grid gap-6 md:grid-cols-3">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Visitors</CardTitle>
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <Skeleton className="h-8 w-1/2" />
-                  ) : (
-                    <div className="text-2xl font-bold">{visits?.length ?? 0}</div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card>
-              <CardHeader>
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2">
-                    <List className="h-5 w-5 text-muted-foreground" />
-                    <CardTitle>Visit Logs</CardTitle>
-                  </div>
-                  <div className="relative w-full sm:max-w-xs">
+      <div className="w-full max-w-7xl mx-auto space-y-6">
+        <Tabs defaultValue="visits">
+          <TabsList className="bg-transparent p-0 border-b border-border rounded-none">
+            <TabsTrigger value="visits" className="rounded-none data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary">Visits Log</TabsTrigger>
+            <TabsTrigger value="users" disabled className="rounded-none">Manage Users</TabsTrigger>
+          </TabsList>
+          <TabsContent value="visits" className="mt-4">
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                 <Button variant="outline" disabled className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700">
+                    <AlertTriangle className="mr-2 h-4 w-4" /> Reset DB
+                 </Button>
+                 <DatePickerWithRange />
+                 <div className="relative w-full sm:max-w-xs">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="search"
-                      placeholder="Search by name or email..."
+                      placeholder="Filter by keyword..."
                       className="w-full rounded-lg bg-card pl-8"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="rounded-md border">
+                 <div className="flex-grow" />
+                 <Button variant="outline" disabled>
+                    <FileText className="mr-2 h-4 w-4" /> Export CSV
+                 </Button>
+                 <Button disabled>
+                    <Download className="mr-2 h-4 w-4" /> Export PDF
+                 </Button>
+              </div>
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Full Name</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Purpose of Visit</TableHead>
-                        <TableHead>College</TableHead>
-                        <TableHead>Course</TableHead>
-                        <TableHead className="text-right">Date</TableHead>
+                        <TableHead className="w-[150px]">Date & Time</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Program</TableHead>
+                        <TableHead>Reason</TableHead>
+                        <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {loading ? (
                         Array.from({ length: 5 }).map((_, i) => (
                           <TableRow key={i}>
-                            <TableCell><Skeleton className="h-5 w-32" /></TableCell>
-                            <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                             <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                             <TableCell><Skeleton className="h-5 w-40" /></TableCell>
-                            <TableCell><Skeleton className="h-5 w-40" /></TableCell>
-                            <TableCell><Skeleton className="h-5 w-32 ml-auto" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-16" /></TableCell>
                           </TableRow>
                         ))
                       ) : filteredVisits && filteredVisits.length > 0 ? (
                         filteredVisits.map((visit) => (
                           <TableRow key={visit.id}>
-                            <TableCell className="font-medium">{visit.fullName || 'N/A'}</TableCell>
-                            <TableCell>{visit.email}</TableCell>
                             <TableCell>
-                              <Badge variant="secondary">{visit.purposeOfVisit}</Badge>
+                              <div className="font-medium">{visit.timestamp ? format(visit.timestamp.toDate(), 'MMM d, yyyy') : 'N/A'}</div>
+                              <div className="text-sm text-muted-foreground">{visit.timestamp ? format(visit.timestamp.toDate(), 'p') : ''}</div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="font-medium">{visit.fullName || 'N/A'}</div>
+                              <div className="text-sm text-muted-foreground">{visit.email}</div>
                             </TableCell>
                             <TableCell>{visit.college}</TableCell>
-                            <TableCell>{visit.course || 'N/A'}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">
-                              {visit.timestamp ? format(visit.timestamp.toDate(), 'PP') : 'N/A'}
+                            <TableCell>{visit.purposeOfVisit}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="border-green-300 bg-green-50 text-green-700">Inside</Badge>
                             </TableCell>
                           </TableRow>
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={6} className="h-24 text-center">
+                          <TableCell colSpan={5} className="h-24 text-center">
                             {searchTerm ? 'No visits found for your search.' : 'No visits recorded yet.'}
                           </TableCell>
                         </TableRow>
@@ -172,8 +216,11 @@ export default function AdminPage() {
                 </div>
               </CardContent>
             </Card>
-          </>
-        )}
+          </TabsContent>
+          <TabsContent value="users">
+            <p>Manage users functionality coming soon.</p>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

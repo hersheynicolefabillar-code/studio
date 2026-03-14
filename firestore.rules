@@ -29,8 +29,8 @@ service cloud.firestore {
     }
 
     match /visits/{visitId} {
-      // Only admins can read visit logs.
-      allow read: if isAdmin();
+      // Only admins can read all visit logs.
+      allow list, get: if isAdmin();
       
       // An authenticated user can create a visit log for themselves.
       // The submitted data must be valid.

@@ -19,26 +19,41 @@
           "description": "The email address of the user who made the visit.",
           "format": "email"
         },
+        "fullName": {
+            "type": "string",
+            "description": "The full name of the user who made the visit."
+        },
         "purposeOfVisit": {
           "type": "string",
           "description": "The stated purpose of the user's visit to the library, selected from a predefined list."
         },
         "college": {
           "type": "string",
-          "description": "The college affiliation of the user who made the visit, selected from a predefined list."
+          "description": "The college affiliation of the user who made the visit."
+        },
+        "course": {
+          "type": "string",
+          "description": "The course/program of the user."
         },
         "timestamp": {
           "type": "string",
           "description": "The date and time when the visit record was created.",
           "format": "date-time"
+        },
+        "status": {
+            "type": "string",
+            "description": "The current status of the visit (e.g., 'Inside').",
+            "enum": ["Inside", "Outside"]
         }
       },
       "required": [
         "id",
         "userId",
         "email",
+        "fullName",
         "purposeOfVisit",
         "college",
+        "course",
         "timestamp"
       ]
     },
@@ -96,9 +111,9 @@
         "definition": {
           "entityName": "Visit",
           "schema": {
-            "$ref": "#/backend/entities/Visit"
+            "$ref": "#/entities/Visit"
           },
-          "description": "Collection storing individual visit records to the NEU Library. This collection includes denormalized 'userId' and 'email' fields for authorization independence, allowing for simple ownership checks during creation and enabling QAP-compliant admin list operations. Admins can read all documents in this collection, while users can only create their own records.",
+          "description": "Collection storing individual visit records to the NEU Library.",
           "params": [
             {
               "name": "visitId",
@@ -110,15 +125,11 @@
       {
         "path": "/roles_admin/{adminUid}",
         "definition": {
-          "entityName": "admin",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Collection used for Database Access Control (DBAC) to identify administrators. Each document's ID is the UID of an administrator. The existence of a document here grants administrative privileges, allowing for Authorization Independence and simple, QAP-compliant rule checks for admin roles without using custom claims or hierarchical gets.",
+          "description": "Collection for Access Control. Document ID is the UID of an admin.",
           "params": [
             {
               "name": "adminUid",
-              "description": "The unique identifier (UID) of a user who has administrative privileges."
+              "description": "The UID of a user with administrative privileges."
             }
           ]
         }
@@ -128,9 +139,9 @@
         "definition": {
           "entityName": "User",
           "schema": {
-            "$ref": "#/backend/entities/User"
+            "$ref": "#/entities/User"
           },
-          "description": "Collection storing user profile information. Each document ID is the user's UID. This collection holds data not stored in Firebase Authentication, such as full name, role, and college.",
+          "description": "Collection storing user profile information.",
           "params": [
             {
               "name": "userId",
@@ -140,6 +151,6 @@
         }
       }
     ],
-    "reasoning": "The recommended Firestore structure for the NEU Library Visitor Management System prioritizes Authorization Independence and QAPs (Queries Are Not Filters) to ensure a secure, scalable, and debuggable system.The core entity, 'Visit', is stored in a top-level collection `/visits/{visitId}`. This design choice is critical for supporting the administrative dashboard's requirement to 'List of visit logs' and 'Total visitors'. Placing all visits in a single collection allows administrators to perform efficient queries and 'list' operations across all visit records, which directly supports the QAPs principle by avoiding complex, client-side filtering or inefficient rule-based checks on nested subcollections.Each 'Visit' document includes denormalized authorization context, specifically the `userId` and `email` of the visitor. This fulfills the Authorization Independence mandate: when a user creates a visit, the security rule can directly verify `request.auth.uid == request.resource.data.userId` without needing to perform a `get()` operation on a separate user profile document to confirm ownership. This ensures atomic operations and simplifies rule logic.To manage administrator access, a separate, top-level collection `/roles_admin/{adminUid}` is used. This adheres to the DBAC (Database Access Control) and Structural Segregation principles. Each document in this collection represents an administrator, where the document ID is the administrator's UID. Authorization for administrative actions (e.g., reading all visits) will rely on the existence of the `request.auth.uid` in this collection (e.g., `exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid))`). This completely decouples admin role checking from the main data collections, avoiding hierarchical authorization dependencies and complex `get()` calls in rules.The structure also maintains Data Clarity and Predictability by using consistent naming conventions (e.g., `userId`, `visitId`) and explicit fields (`purposeOfVisit`, `college`, `timestamp`). There are no dynamic keys or ambiguous state indicators."
+    "reasoning": "The Firestore structure uses top-level collections for 'visits', 'users', and 'roles_admin' to ensure query efficiency and clear access control. 'visits' stores denormalized user data (email, fullName, etc.) to avoid joins and simplify security rules for the admin dashboard. The 'roles_admin' collection provides a secure and scalable way to manage admin privileges, where the existence of a user's UID as a document ID grants them admin access. This design enforces data integrity and supports the required features of the visitor management system."
   }
 }
