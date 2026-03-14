@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import CheckInForm from '@/components/check-in-form';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, CheckCircle } from 'lucide-react';
@@ -46,9 +46,6 @@ export default function Home() {
             </div>
             <CardTitle className="text-2xl font-bold">Welcome to NEU Library!</CardTitle>
           </CardHeader>
-          <CardContent>
-            <CardDescription>Your visit has been recorded. Enjoy your stay!</CardDescription>
-          </CardContent>
         </Card>
       ) : (
         <CheckInForm onSuccess={() => setSubmitted(true)} />

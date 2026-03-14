@@ -1,18 +1,11 @@
 export const PURPOSE_OPTIONS = [
+  "Study",
   "Research",
-  "Borrow/Return Books",
-  "Use Computer",
-  "Group Study",
-  "Quiet Study",
-  "Other",
+  "Borrow Books",
 ];
 
 export const COLLEGE_OPTIONS = [
-  "College of Engineering and Technology",
-  "College of Arts and Sciences",
-  "College of Business Administration",
-  "College of Education",
   "College of Nursing",
-  "College of Law",
-  "Other",
+  "College of Computer Science",
+  "College of Business",
 ];
