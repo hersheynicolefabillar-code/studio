@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useAuth, useFirestore } from '@/firebase';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { setDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
@@ -29,6 +29,8 @@ import {
 } from '@/components/ui/select';
 import { COLLEGE_OPTIONS } from '@/lib/data';
 import { useRouter } from 'next/navigation';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 const registerSchema = z
   .object({
@@ -66,6 +68,7 @@ export default function RegisterForm() {
       confirmPassword: '',
       fullName: '',
       college: '',
+      role: undefined,
     },
   });
 
@@ -143,22 +146,14 @@ export default function RegisterForm() {
                   defaultValue={field.value}
                   className="flex justify-center space-x-4"
                 >
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <FormControl>
-                      <Button asChild variant={field.value === 'student' ? 'default' : 'outline'} className="w-28">
-                        <RadioGroupItem value="student" id="student" className="sr-only" />
-                      </Button>
-                    </FormControl>
-                    <FormLabel htmlFor="student" className="cursor-pointer">Student</FormLabel>
-                  </FormItem>
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <FormControl>
-                       <Button asChild variant={field.value === 'faculty' ? 'default' : 'outline'} className="w-28">
-                        <RadioGroupItem value="faculty" id="faculty" className="sr-only" />
-                      </Button>
-                    </FormControl>
-                    <FormLabel htmlFor="faculty" className="cursor-pointer">Faculty</FormLabel>
-                  </FormItem>
+                  <Label htmlFor="student" className={cn(buttonVariants({ variant: field.value === 'student' ? 'default' : 'outline' }), "w-28 cursor-pointer")}>
+                    <RadioGroupItem value="student" id="student" className="sr-only" />
+                    Student
+                  </Label>
+                  <Label htmlFor="faculty" className={cn(buttonVariants({ variant: field.value === 'faculty' ? 'default' : 'outline' }), "w-28 cursor-pointer")}>
+                    <RadioGroupItem value="faculty" id="faculty" className="sr-only" />
+                    Faculty
+                  </Label>
                 </RadioGroup>
               </FormControl>
               <FormMessage />
