@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useAuth, useUser } from '@/firebase';
-import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import CheckInForm from '@/components/check-in-form';
@@ -20,15 +20,8 @@ export default function Home() {
     setIsSigningIn(true);
     const provider = new GoogleAuthProvider();
     try {
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-
-      if (user.email && user.email.endsWith('@neu.edu.ph')) {
-        // User is valid, auth state will update via listener
-      } else {
-        await signOut(auth);
-        throw new Error('Access denied. Only @neu.edu.ph emails are allowed.');
-      }
+      // The onAuthStateChanged listener will handle the successful login and update the UI.
+      await signInWithPopup(auth, provider);
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -60,7 +53,7 @@ export default function Home() {
             <CardDescription>Visitor Management System</CardDescription>
           </CardHeader>
           <CardContent className="text-center">
-            <p className="mb-6 text-muted-foreground">Please sign in with your NEU Google Account to continue.</p>
+            <p className="mb-6 text-muted-foreground">Please sign in with your Google Account to continue.</p>
             <Button onClick={handleLogin} disabled={isSigningIn} className="w-full">
               {isSigningIn ? (
                 <>
