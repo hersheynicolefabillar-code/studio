@@ -2,11 +2,33 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/firebase';
-import { GoogleAuthProvider, signInWithRedirect } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  signInWithRedirect,
+  signInWithEmailAndPassword,
+} from 'firebase/auth';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+
+const loginSchema = z.object({
+  email: z.string().email({ message: 'Invalid email address.' }),
+  password: z.string().min(1, { message: 'Password is required.' }),
+});
+
 
 const GoogleIcon = () => (
     <svg viewBox="0 0 48 48" className="h-6 w-6">
@@ -20,10 +42,19 @@ const GoogleIcon = () => (
 export default function Login() {
   const auth = useAuth();
   const { toast } = useToast();
-  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
 
-  const handleLogin = async () => {
-    setIsSigningIn(true);
+  const form = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+
+  const handleGoogleLogin = async () => {
+    setIsGoogleSigningIn(true);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
@@ -35,20 +66,101 @@ export default function Login() {
         title: 'Authentication Error',
         description: errorMessage,
       });
-      setIsSigningIn(false);
+      setIsGoogleSigningIn(false);
     }
   };
+  
+  async function onSubmit(values: z.infer<typeof loginSchema>) {
+    setIsSubmitting(true);
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+    } catch (error: any) {
+      let description = "An unknown error occurred.";
+      if (error.code) {
+        switch (error.code) {
+          case 'auth/user-not-found':
+            description = "No user found with this email. Please sign up first.";
+            break;
+          case 'auth/wrong-password':
+            description = "Incorrect password. Please try again.";
+            break;
+          case 'auth/invalid-credential':
+             description = "Incorrect email or password. Please try again.";
+             break;
+          case 'auth/operation-not-allowed':
+            description = "Email/password sign-in is not enabled. Please contact an administrator.";
+            break;
+          default:
+            description = "An error occurred during sign-in. Please try again.";
+        }
+      }
+       toast({
+        variant: 'destructive',
+        title: 'Authentication Failed',
+        description,
+      });
+    } finally {
+        setIsSubmitting(false);
+    }
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-240px)] flex-col bg-background">
       <div className="flex flex-1 flex-col items-center justify-center p-4">
-        <div className="w-full max-w-sm space-y-8 text-center">
+        <div className="w-full max-w-sm space-y-6 text-center">
             <div className="space-y-2">
                 <h1 className="text-3xl font-bold">Sign In</h1>
                 <p className="text-muted-foreground">to access the NEU Library Visitor System</p>
             </div>
-          <Button onClick={handleLogin} disabled={isSigningIn} className="w-full text-lg" size="lg" variant="outline">
-            {isSigningIn ? (
+            
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 text-left">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email Address</FormLabel>
+                      <FormControl>
+                        <Input placeholder="name@neu.edu.ph" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Password</FormLabel>
+                      <FormControl>
+                        <Input type="password" placeholder="••••••••" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Sign In
+                </Button>
+              </form>
+            </Form>
+            
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                  Or continue with
+                </span>
+              </div>
+            </div>
+
+          <Button onClick={handleGoogleLogin} disabled={isGoogleSigningIn} className="w-full" variant="outline">
+            {isGoogleSigningIn ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 Signing in...

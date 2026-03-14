@@ -3,12 +3,12 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD738u3ndmkeVl1Q2lnsGvEbjDQ7yeFJBg",
-  authDomain: "neu-library-visitor-a1ca6.firebaseapp.com",
-  projectId: "neu-library-visitor-a1ca6",
-  storageBucket: "neu-library-visitor-a1ca6.firebasestorage.app",
-  messagingSenderId: "971822871081",
-  appId: "1:971822871081:web:a6ff62ad46619dce556238"
+  apiKey: "AIzaSyB67DuvigZYTl3dzs1gf9EwbRegsPQ5iew",
+  authDomain: "studio-444761314-399c9.firebaseapp.com",
+  projectId: "studio-444761314-399c9",
+  storageBucket: "studio-444761314-399c9.firebasestorage.app",
+  messagingSenderId: "57012815353",
+  appId: "1:57012815353:web:9ba4d966c31b0422b0e928"
 };
 
 const app = initializeApp(firebaseConfig);
