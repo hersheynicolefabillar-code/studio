@@ -113,11 +113,9 @@ export default function Login() {
 
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">Don&apos;t have an account yet?</p>
-            <Link href="/register" passHref>
-              <Button asChild variant="outline" className="w-full">
-                <a>Register Here</a>
-              </Button>
-            </Link>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/register">Register Here</Link>
+            </Button>
           </div>
         </div>
       </div>
