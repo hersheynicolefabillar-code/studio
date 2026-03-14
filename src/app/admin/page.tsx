@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +15,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
-import { Users, List } from 'lucide-react';
+import { Users, List, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 
 interface Visit {
   id: string;
@@ -28,6 +29,7 @@ interface Visit {
 export default function AdminPage() {
   const { user, isUserLoading: authLoading } = useUser();
   const firestore = useFirestore();
+  const [searchTerm, setSearchTerm] = useState('');
 
   const visitsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -37,6 +39,13 @@ export default function AdminPage() {
   const { data: visits, isLoading: visitsLoading, error } = useCollection<Visit>(visitsQuery);
   
   const loading = authLoading || visitsLoading;
+
+  const filteredVisits = useMemo(() => {
+    if (!visits) return [];
+    return visits.filter(visit =>
+      visit.email.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [visits, searchTerm]);
 
   if (authLoading) {
     return (
@@ -93,9 +102,21 @@ export default function AdminPage() {
 
       <Card>
         <CardHeader>
-           <div className="flex items-center gap-2">
-            <List className="h-5 w-5 text-muted-foreground" />
-            <CardTitle>Visit Logs</CardTitle>
+           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <List className="h-5 w-5 text-muted-foreground" />
+              <CardTitle>Visit Logs</CardTitle>
+            </div>
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search by email..."
+                className="w-full rounded-lg bg-background pl-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -106,7 +127,7 @@ export default function AdminPage() {
                   <TableHead>Email</TableHead>
                   <TableHead>Purpose of Visit</TableHead>
                   <TableHead>College</TableHead>
-                  <TableHead className="text-right">Timestamp</TableHead>
+                  <TableHead className="text-right">Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -119,8 +140,8 @@ export default function AdminPage() {
                       <TableCell><Skeleton className="h-5 w-32 ml-auto" /></TableCell>
                     </TableRow>
                   ))
-                ) : visits && visits.length > 0 ? (
-                  visits.map((visit) => (
+                ) : filteredVisits && filteredVisits.length > 0 ? (
+                  filteredVisits.map((visit) => (
                     <TableRow key={visit.id}>
                       <TableCell className="font-medium">{visit.email}</TableCell>
                       <TableCell>
@@ -128,14 +149,14 @@ export default function AdminPage() {
                       </TableCell>
                       <TableCell>{visit.college}</TableCell>
                       <TableCell className="text-right text-muted-foreground">
-                        {visit.timestamp ? format(visit.timestamp.toDate(), 'PPpp') : 'N/A'}
+                        {visit.timestamp ? format(visit.timestamp.toDate(), 'PP') : 'N/A'}
                       </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
                     <TableCell colSpan={4} className="h-24 text-center">
-                      No visits recorded yet.
+                      {searchTerm ? 'No visits found for your search.' : 'No visits recorded yet.'}
                     </TableCell>
                   </TableRow>
                 )}
