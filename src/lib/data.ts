@@ -1,4 +1,5 @@
 export const PURPOSE_OPTIONS = [
+  "Study",
   "Borrow/Return Books",
   "Use Computer/Internet",
   "Research",
@@ -30,3 +31,26 @@ export const COLLEGE_OPTIONS = [
   "College of Physical Therapy",
   "College of Respiratory Therapy",
 ];
+
+export const COURSES_OPTIONS: Record<string, string[]> = {
+  "College of Accountancy": ["BS in Accountancy", "BS in Management Accounting"],
+  "College of Agriculture": ["BS in Agriculture"],
+  "College of Allied Health": ["BS in Medical Technology", "BS in Physical Therapy", "BS in Respiratory Therapy"],
+  "College of Arts and Sciences": ["BA in Communication", "BA in Political Science", "BS in Biology"],
+  "College of Business Administration": ["BSBA in Financial Management", "BSBA in Marketing Management", "BSBA in Human Resource Management"],
+  "College of Communication": ["BA in Broadcasting", "BA in Journalism"],
+  "College of Computer Studies": ["BS in Computer Science", "BS in Information Technology", "BS in Information Systems"],
+  "College of Criminology": ["BS in Criminology"],
+  "College of Dentistry": ["Doctor of Dental Medicine"],
+  "College of Education": ["Bachelor of Elementary Education", "Bachelor of Secondary Education"],
+  "College of Engineering and Technology": ["BS in Civil Engineering", "BS in Computer Engineering", "BS in Electronics Engineering"],
+  "College of Law": ["Juris Doctor"],
+  "College of Medical Technology": ["BS in Medical Laboratory Science"],
+  "College of Medicine": ["Doctor of Medicine"],
+  "College of Midwifery": ["BS in Midwifery"],
+  "College of Music": ["Bachelor of Music"],
+  "College of Nursing": ["BS in Nursing"],
+  "College of Optometry": ["Doctor of Optometry"],
+  "College of Physical Therapy": ["BS in Physical Therapy"],
+  "College of Respiratory Therapy": ["BS in Respiratory Therapy"],
+};

@@ -13,7 +13,7 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-screen items-center justify-center bg-muted/50">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
@@ -21,10 +21,10 @@ export default function Home() {
 
   // The main container for the authenticated view
   const AuthViewContainer = ({ children }: { children: React.ReactNode }) => (
-    <div className="container mx-auto p-4 sm:p-6 md:p-8">
-        <div className="flex flex-col items-center justify-center">
-            {children}
-        </div>
+    <div className="min-h-[calc(100vh-4rem)] bg-muted/50 py-8">
+      <div className="container mx-auto flex flex-col items-center justify-start">
+        {children}
+      </div>
     </div>
   );
 

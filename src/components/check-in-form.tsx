@@ -19,19 +19,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useFirestore, useUser } from '@/firebase';
+import { Card, CardContent } from '@/components/ui/card';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { COLLEGE_OPTIONS, PURPOSE_OPTIONS } from '@/lib/data';
-import { useState } from 'react';
-import { Loader2, ClipboardList } from 'lucide-react';
+import { COLLEGE_OPTIONS, PURPOSE_OPTIONS, COURSES_OPTIONS } from '@/lib/data';
+import { useState, useMemo } from 'react';
+import { Loader2 } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { signOut } from 'firebase/auth';
 
 const formSchema = z.object({
-  purposeOfVisit: z.string().min(1, 'Purpose of visit is required.'),
+  purposeOfVisit: z.string().min(1, 'Purpose is required.'),
   college: z.string().min(1, 'College is required.'),
+  course: z.string().min(1, 'Course is required.'),
 });
 
 interface CheckInFormProps {
@@ -40,17 +44,27 @@ interface CheckInFormProps {
 
 export default function CheckInForm({ onSuccess }: CheckInFormProps) {
   const { user } = useUser();
+  const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const logo = PlaceHolderImages.find((img) => img.id === 'neu-logo');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      purposeOfVisit: '',
+      purposeOfVisit: 'Study',
       college: '',
+      course: '',
     },
   });
+
+  const selectedCollege = form.watch('college');
+
+  const availableCourses = useMemo(() => {
+    if (!selectedCollege) return [];
+    return COURSES_OPTIONS[selectedCollege as keyof typeof COURSES_OPTIONS] || [];
+  }, [selectedCollege]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) {
@@ -67,8 +81,10 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
     const visitData = {
       userId: user.uid,
       email: user.email,
+      fullName: user.displayName,
       purposeOfVisit: values.purposeOfVisit,
       college: values.college,
+      course: values.course,
       timestamp: serverTimestamp(),
     };
 
@@ -104,24 +120,108 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
     }
   }
 
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error('Error signing out: ', error);
+      toast({
+        variant: 'destructive',
+        title: 'Logout Failed',
+        description: 'An error occurred during logout. Please try again.',
+      });
+    }
+  };
+
   return (
-    <Card className="w-full max-w-md animate-fade-in">
-      <CardHeader>
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-          <ClipboardList className="h-8 w-8 text-primary" />
+    <Card className="w-full animate-fade-in">
+      <CardContent className="p-6">
+        <div className="flex flex-col items-center space-y-4 text-center">
+          {logo && (
+            <Image
+              src={logo.imageUrl}
+              alt={logo.description}
+              width={80}
+              height={80}
+              data-ai-hint={logo.imageHint}
+            />
+          )}
+          <div className="space-y-1">
+            <p className="font-medium text-lg">Hello, {user?.displayName || 'User'}</p>
+            <h2 className="text-xl font-semibold text-foreground/80">Library Check-in</h2>
+          </div>
         </div>
-        <CardTitle className="text-center text-2xl font-bold">Library Check-in</CardTitle>
-        <CardDescription className="text-center">Please provide the details of your visit.</CardDescription>
-      </CardHeader>
-      <CardContent>
+
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="mt-6 space-y-4">
+            <FormField
+              control={form.control}
+              name="college"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>College</FormLabel>
+                  <Select
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      form.setValue('course', '');
+                    }}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select College" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {COLLEGE_OPTIONS.map((college) => (
+                        <SelectItem key={college} value={college}>
+                          {college}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="course"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Course</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={!selectedCollege || availableCourses.length === 0}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Course" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                       {availableCourses.length > 0 ? (
+                        availableCourses.map((course) => (
+                          <SelectItem key={course} value={course}>
+                            {course}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="none" disabled>No courses available</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="purposeOfVisit"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Purpose of Visit</FormLabel>
+                  <FormLabel>Purpose</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -140,40 +240,26 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="college"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>College</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select your college" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {COLLEGE_OPTIONS.map((college) => (
-                        <SelectItem key={college} value={college}>
-                          {college}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Submitting...
-                </>
-              ) : (
-                'Submit'
-              )}
-            </Button>
+            <div className="flex items-center justify-center space-x-4 pt-4">
+              <Button type="submit" className="flex-grow" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  'Submit Visit'
+                )}
+              </Button>
+              <Button
+                variant="destructive"
+                className="flex-grow"
+                onClick={handleLogout}
+                type="button"
+              >
+                Logout
+              </Button>
+            </div>
           </form>
         </Form>
       </CardContent>

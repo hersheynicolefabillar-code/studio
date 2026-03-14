@@ -13,7 +13,13 @@ service cloud.firestore {
       allow read: if request.auth.uid == userId || isAdmin();
       
       // A user can create their own profile (on signup).
-      allow create: if request.auth.uid == userId;
+      allow create: if request.auth.uid == userId
+                    && request.resource.data.uid == userId
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.fullName is string
+                    && request.resource.data.role in ['student', 'faculty']
+                    && request.resource.data.college is string
+                    && request.resource.data.createdAt == request.time;
       
       // A user can update their own profile.
       allow update: if request.auth.uid == userId;
@@ -27,8 +33,14 @@ service cloud.firestore {
       allow read: if isAdmin();
       
       // An authenticated user can create a visit log for themselves.
-      // The submitted userId must match their own auth uid.
-      allow create: if request.auth.uid == request.resource.data.userId;
+      // The submitted data must be valid.
+      allow create: if request.auth.uid == request.resource.data.userId
+                    && request.auth.token.email == request.resource.data.email
+                    && request.resource.data.fullName is string
+                    && request.resource.data.purposeOfVisit is string
+                    && request.resource.data.college is string
+                    && request.resource.data.course is string
+                    && request.resource.data.timestamp == request.time;
 
       // Visit logs are immutable from the client.
       allow update, delete: if false;
