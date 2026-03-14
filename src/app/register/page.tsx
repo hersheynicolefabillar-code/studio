@@ -3,8 +3,8 @@ import Link from 'next/link';
 
 export default function RegisterPage() {
   return (
-    <div className="flex min-h-[calc(100vh-240px)] flex-col bg-background">
-      <div className="flex flex-1 flex-col items-center justify-center p-4">
+    <div className="bg-background py-8 md:py-12">
+      <div className="container mx-auto flex flex-col items-center justify-start">
         <div className="w-full max-w-sm space-y-6 text-center">
           <div className="space-y-2">
             <h1 className="text-3xl font-bold">Create an Account</h1>
@@ -17,11 +17,6 @@ export default function RegisterPage() {
           </div>
         </div>
       </div>
-      <footer className="mt-auto border-t bg-gray-50 py-4">
-        <div className="container mx-auto flex items-center justify-center text-center text-sm text-muted-foreground">
-          <p>© 2026 New Era University Library</p>
-        </div>
-      </footer>
     </div>
   );
 }

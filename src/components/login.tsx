@@ -73,61 +73,58 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-240px)] flex-col bg-background">
-      <div className="flex flex-1 flex-col items-center justify-center p-4">
-        <div className="w-full max-w-sm space-y-6 text-center">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 text-left">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Institutional Email</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter email..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="Enter password..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sign In
-              </Button>
-            </form>
-          </Form>
-
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">Don&apos;t have an account yet?</p>
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/register">Register Here</Link>
-            </Button>
-          </div>
-        </div>
+    <div className="w-full max-w-sm space-y-6 text-center">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold">Login to your Account</h1>
       </div>
-      <footer className="mt-auto border-t bg-gray-50 py-4">
-        <div className="container mx-auto flex flex-col items-center justify-center space-y-2 text-center text-sm text-muted-foreground">
-          <Link href="/admin" className="flex items-center gap-2 hover:text-primary">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 text-left">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Institutional Email</FormLabel>
+                <FormControl>
+                  <Input placeholder="Enter email..." {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input type="password" placeholder="Enter password..." {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Sign In
+          </Button>
+        </form>
+      </Form>
+
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">Don&apos;t have an account yet?</p>
+        <Button asChild variant="outline" className="w-full">
+          <Link href="/register">Register Here</Link>
+        </Button>
+      </div>
+
+       <div className="pt-4">
+          <Link href="/admin" className="flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-primary">
             <ShieldCheck className="h-4 w-4" />
             Admin Access
           </Link>
-          <p>© 2026 New Era University Library</p>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }
