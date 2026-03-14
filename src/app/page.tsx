@@ -23,10 +23,26 @@ export default function Home() {
       // The onAuthStateChanged listener will handle the successful login and update the UI.
       await signInWithPopup(auth, provider);
     } catch (error) {
+      let title = 'Authentication Failed';
+      let description = 'An unknown error occurred.';
+
+      if (error && typeof error === 'object' && 'code' in error) {
+        const firebaseError = error as { code: string; message: string };
+        if (firebaseError.code === 'auth/operation-not-allowed') {
+          title = 'Google Sign-In Not Enabled';
+          description =
+            "This sign-in method isn't enabled for this app. The project administrator needs to enable it in the Firebase console.";
+        } else {
+          description = firebaseError.message;
+        }
+      } else if (error instanceof Error) {
+        description = error.message;
+      }
+
       toast({
         variant: 'destructive',
-        title: 'Authentication Failed',
-        description: error instanceof Error ? error.message : 'An unknown error occurred.',
+        title: title,
+        description: description,
       });
     } finally {
       setIsSigningIn(false);
