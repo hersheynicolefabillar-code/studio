@@ -29,5 +29,4 @@ export const COLLEGE_OPTIONS = [
   "College of Optometry",
   "College of Physical Therapy",
   "College of Respiratory Therapy",
-  "Graduate School",
 ];
