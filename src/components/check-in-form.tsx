@@ -20,11 +20,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { useAuth, useFirestore, useUser } from '@/firebase';
-import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
+import { useAuth, useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, serverTimestamp, addDoc, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { COLLEGE_OPTIONS, PURPOSE_OPTIONS, COURSES_OPTIONS } from '@/lib/data';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -50,6 +50,13 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const logo = PlaceHolderImages.find((img) => img.id === 'neu-logo');
 
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<{ fullName: string, college: string }>(userDocRef);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -59,6 +66,16 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
     },
   });
 
+  useEffect(() => {
+    if (userProfile) {
+      form.reset({
+        purposeOfVisit: 'Study',
+        college: userProfile.college || '',
+        course: '',
+      });
+    }
+  }, [userProfile, form]);
+
   const selectedCollege = form.watch('college');
 
   const availableCourses = useMemo(() => {
@@ -67,11 +84,11 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
   }, [selectedCollege]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user || !firestore) {
+    if (!user || !firestore || !userProfile) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'You must be logged in to submit.',
+        description: 'User data is not available. Please try again.',
       });
       return;
     }
@@ -81,7 +98,7 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
     const visitData = {
       userId: user.uid,
       email: user.email,
-      fullName: user.displayName,
+      fullName: userProfile.fullName,
       purposeOfVisit: values.purposeOfVisit,
       college: values.college,
       course: values.course,
@@ -147,7 +164,7 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
             />
           )}
           <div className="space-y-1">
-            <p className="font-medium text-lg">Hello, {user?.displayName || 'User'}</p>
+            <p className="font-medium text-lg">Hello, {userProfile?.fullName || user?.displayName || 'User'}</p>
             <h2 className="text-xl font-semibold text-foreground/80">Library Check-in</h2>
           </div>
         </div>
@@ -165,7 +182,8 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
                       field.onChange(value);
                       form.setValue('course', '');
                     }}
-                    defaultValue={field.value}
+                    value={field.value}
+                    disabled={isProfileLoading}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -193,7 +211,7 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
-                    disabled={!selectedCollege || availableCourses.length === 0}
+                    disabled={!selectedCollege || availableCourses.length === 0 || isProfileLoading}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -222,7 +240,7 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Purpose</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isProfileLoading}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a purpose" />
@@ -241,11 +259,11 @@ export default function CheckInForm({ onSuccess }: CheckInFormProps) {
               )}
             />
             <div className="flex items-center justify-center space-x-4 pt-4">
-              <Button type="submit" className="flex-grow" disabled={isSubmitting}>
-                {isSubmitting ? (
+              <Button type="submit" className="flex-grow" disabled={isSubmitting || isProfileLoading}>
+                {isSubmitting || isProfileLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Submitting...
+                    {isSubmitting ? 'Submitting...' : 'Loading...'}
                   </>
                 ) : (
                   'Submit Visit'
